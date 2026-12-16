@@ -8,13 +8,14 @@ const SPRITE_URI = "assets/sprites.png";
 const PORTRAIT_URI = "assets/portraits.png";
 const MAPS_URI = "assets/Maps.png";
 
-const spriteImg=new Image(),portraitImg=new Image(),mapsImg=new Image(),groundImg=new Image();
+const spriteImg=new Image(),portraitImg=new Image(),mapsImg=new Image(),groundImg=new Image(),terrainImg=new Image();
 let assetsReady=0;
-[spriteImg,portraitImg,mapsImg,groundImg].forEach(im=>im.onload=()=>{assetsReady++;updateAllPreviews();});
+[spriteImg,portraitImg,mapsImg,groundImg,terrainImg].forEach(im=>im.onload=()=>{assetsReady++;updateAllPreviews();});
 spriteImg.src=SPRITE_URI;
 portraitImg.src=PORTRAIT_URI;
 mapsImg.src=MAPS_URI;
 groundImg.src="assets/ground_tiles.png";
+terrainImg.src="assets/terrain_64_tileset.png";
 
 // Exact sprite & portrait frame maps
 const CHAR_FRAMES=[
@@ -60,18 +61,30 @@ function tone(freq=520,dur=0.1,type='triangle',vol=0.06){
   }catch(e){}
 }
 
-// Build map & zone identities
+// Hand-authored single-biome forest map. Values: 0=grass, 1=solid border, 2=stone path, 3=water.
 const map=Array.from({length:MH},(_,y)=>Array.from({length:MW},(_,x)=>(x<2||y<2||x>=MW-2||y>=MH-2)?1:0));
-function path(x1,y1,x2,y2){for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)if(map[y]&&map[y][x]!==1)map[y][x]=2;}
-path(3,10,17,10);path(17,10,17,23);path(17,23,29,23);path(29,15,29,23);path(29,15,40,15);path(40,8,40,15);path(40,8,50,8);path(50,8,50,16);path(50,16,55,16);path(55,16,55,27);path(55,27,57,27);
-
-for(let y=21;y<=26;y++)for(let x=25;x<=33;x++)if(map[y][x]===0&&(Math.hypot((x-29)/1.18,(y-23.5)/0.92)<4.25))map[y][x]=3;
+function pathLine(x0,y0,x1,y1){
+  let dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
+  while(true){if(map[y0]&&map[y0][x0]===0)map[y0][x0]=2;
+    if(x0===x1&&y0===y1)break;let e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}}
+}
+// One continuous winding trail, with a short branch to the forest altar.
+[[3,10,17,10],[17,10,19,14],[19,14,19,20],[19,20,25,23],[25,23,36,23],[36,23,40,19],[40,19,40,8],[40,8,50,8],[50,8,50,16],[50,16,55,16],[55,16,55,27],[55,27,57,27]].forEach(a=>pathLine(...a));
+// A single irregular pond, painted as one contiguous water body.
+for(let y=17;y<=29;y++)for(let x=24;x<=35;x++){
+  const n=Math.sin(x*1.7+y*.8)*.10+Math.cos(x*.6-y*1.3)*.07;
+  const d=Math.sqrt(((x+.5-29.5)/5.0)**2+((y+.5-23.0)/5.4)**2)+n;
+  if(d<.78)map[y][x]=3;
+}
+// Clear a narrow grassy bank around the water and keep the walking trail outside it.
+for(let y=16;y<=30;y++)for(let x=23;x<=36;x++)if(map[y][x]===2&&Math.hypot(x-29.5,(y-23)*.9)<5.0)map[y][x]=0;
+pathLine(19,20,22,22);pathLine(22,22,23,22);
 
 let seed=42;
 function rand(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;}
 for(let y=2;y<MH-2;y++){
   for(let x=2;x<MW-2;x++){
-    if(map[y][x]===0&&rand()<0.055){
+    if(map[y][x]===0&&rand()<0.14){
       const kind=rand()<0.55?'flower':(rand()<0.8?'tuft':'bush');
       const col=kind==='flower'?(['#ff8fb1','#ffe07d','#9be7ff','#d6a8ff'][Math.floor(rand()*4)]):null;
       decorations.push({x,y,kind,col,ox:2+rand()*8,oy:3+rand()*8});
@@ -88,35 +101,9 @@ add('cave',50,16,true,'Crystal Cave');
 add('maze',55,16,true,'Lost Gift Maze');
 add('castle',55,27,true,'Birthday Castle');
 
-// Biome field: wilayah besar dengan batas organik yang halus dan stabil.
-// Noise berfrekuensi rendah mencegah biome pecah menjadi kotak-kotak kecil.
-function biomeNoise(x,y){
-  return (Math.sin(x*0.16+y*0.11)*0.48 + Math.sin(x*0.075-y*0.13)*0.32 + Math.cos(x*0.21+y*0.055)*0.20);
-}
-function ellipseField(x,y,cx,cy,rx,ry){
-  const n=biomeNoise(x,y)*0.035;
-  return Math.sqrt(((x-cx)/rx)**2+((y-cy)/ry)**2)-1+n;
-}
-function biomeKeyAt(tx,ty){
-  const x=tx+0.5,y=ty+0.5;
-  // Area dipisahkan dengan prioritas yang konsisten; forest menjadi dasar map.
-  if(ellipseField(x,y,52.0,33.0,9.5,7.0)<0) return 'castle';
-  if(ellipseField(x,y,53.0,20.5,7.3,7.7)<0) return 'maze';
-  if(ellipseField(x,y,46.0,8.8,10.0,8.0)<0) return 'cave';
-  if(ellipseField(x,y,25.0,27.0,16.0,8.2)<0) return 'lake';
-  return 'forest';
-}
-function getZoneInfo(tx,ty){
-  const k=biomeKeyAt(tx,ty);
-  const info={
-    forest:{name:'🌿 EMERALD FOREST',tint:'#9ef2b2',bg:'#203d2e'},
-    lake:{name:'💧 AZURE STARRY LAKE',tint:'#8ee3ff',bg:'#183b50'},
-    cave:{name:'🔮 VIOLET CRYSTAL CAVE',tint:'#e6a8ff',bg:'#29203e'},
-    maze:{name:'🌀 MYSTIC LABYRINTH',tint:'#ffc17b',bg:'#392638'},
-    castle:{name:'✨ LUMINOUS CASTLE GROUNDS',tint:'#ffe699',bg:'#344331'}
-  };
-  return {...info[k],key:k};
-}
+// Semua koordinat berada dalam satu biome: Emerald Forest. Danau dan jalan adalah fitur peta, bukan biome.
+function biomeKeyAt(tx,ty){return 'forest';}
+function getZoneInfo(tx,ty){return {name:'🌿 EMERALD FOREST',tint:'#9ef2b2',bg:'#203d2e',key:'forest'};}
 
 // buildFoliage dipanggil setelah TREE_ATLAS dan foliage diinisialisasi.
 
@@ -186,7 +173,7 @@ function interact(){
 function blocked(px,py){
   let tx=Math.floor(px/T),ty=Math.floor(py/T);
   if(!map[ty]||map[ty][tx]===1||map[ty][tx]===3)return true;
-  return worldObjects.some(o=>o.solid&&Math.abs(px-(o.x+8))<11&&Math.abs(py-(o.y+8))<11) || foliage.some(t=>t.solid&&Math.abs(px-(t.x*T+8))<8&&Math.abs(py-(t.y*T+13))<7);
+  return worldObjects.some(o=>o.solid&&Math.abs(px-(o.x+8))<8&&Math.abs(py-(o.y+8))<8) || foliage.some(t=>t.solid&&Math.abs(px-(t.x*T+8))<6&&Math.abs(py-(t.y*T+13))<6);
 }
 
 // Render portrait with the selected facial expression.
@@ -319,8 +306,7 @@ const TREE_ATLAS={
 };
 const foliage=[];
 function biomeFoliagePalette(x,y){
-  const k=biomeKeyAt(x,y);
-  return ({forest:'green',lake:'green',cave:'snow',maze:'autumn',castle:'spring'})[k];
+  return 'green';
 }
 function buildFoliage(){
   let rseed=20261216;
@@ -348,7 +334,7 @@ function buildFoliage(){
     const pick=choices[Math.floor(rnd()*choices.length)];
     const big=!isBush&&pick[2]>120;
     foliage.push({x:x+(rnd()-.5)*.3,y:y+(rnd()-.5)*.3,sx:pick[0],sy:pick[1],sw:pick[2],sh:pick[3],
-      scale:isBush?0.30:(big?0.34:0.38),solid:!isBush&&rnd()<0.58,season,variant:Math.floor(rnd()*3)});
+      scale:isBush?0.30:(big?0.34:0.38),solid:!isBush,season,variant:Math.floor(rnd()*3)});
   }
   // Smaller undergrowth uses the same seasonal palette as its biome.
   for(let i=0;i<120;i++){
@@ -385,58 +371,29 @@ function draw(){
  for(let y=Math.floor(camY/T);y<Math.floor(camY/T)+H/T+2;y++){
   for(let x=Math.floor(camX/T);x<Math.floor(camX/T)+W/T+2;x++){
    let v=map[y]?.[x]??1,px=x*T-camX,py=y*T-camY;
-   const z=getZoneInfo(x,y),k=z.key;
-   const palettes={
-    forest:['#244a36','#2a513b','#315a40'],lake:['#1b4055','#20485e','#28536a'],
-    cave:['#29213d','#302545','#382b50'],maze:['#382737','#422d3b','#493143'],
-    castle:['#354b35','#3d563a','#466141']
-   };
-   const pal=palettes[k],variant=(Math.floor(x*13+y*7+Math.sin(x*2.1+y)*3)%3+3)%3;
+   const k='forest';
    if(v===3){
-     // Air danau dengan pola riak halus dan variasi warna, bukan blok polos.
-     ctx.fillStyle=((x+y)%3===0)?'#174b70':'#1b5a7b';ctx.fillRect(px,py,T,T);
-     ctx.fillStyle='rgba(133,220,255,.72)';
-     const wave=Math.sin(now/430+x*0.7+y*0.4)*2;
-     ctx.fillRect(px+3+wave,py+5,5,1);ctx.fillRect(px+8-wave,py+11,4,1);
-     if((x*7+y*11)%9===0){ctx.fillStyle='rgba(211,246,255,.35)';ctx.fillRect(px+2,py+2,2,1);}
+     // Water tiles from the supplied 64px terrain atlas, scaled cleanly to 16px.
+     if(terrainImg.complete&&terrainImg.naturalWidth){
+       const sx=((x*3+y*5)%8)*64;ctx.drawImage(terrainImg,sx,960,64,64,px,py,T,T);
+     }else{ctx.fillStyle='#17618a';ctx.fillRect(px,py,T,T);}
+     ctx.fillStyle='rgba(190,239,255,.55)';if((x+y)%4===0)ctx.fillRect(px+3,py+5,5,1);
    }else if(v===2){
-     const pathColor=k==='castle'?'#9b8b9e':k==='cave'?'#6d5b88':k==='maze'?'#866477':'#82738b';
-     ctx.fillStyle=pathColor;ctx.fillRect(px,py,T,T);
-     ctx.fillStyle='rgba(245,225,255,.22)';
-     if((x+y)%2===0)ctx.fillRect(px+3,py+4,2,2);
-     ctx.fillRect(px+11,py+11,1,1);
-     ctx.fillStyle='rgba(28,20,38,.18)';ctx.fillRect(px,py+14,T,2);
+     // Cobblestone path tiles; adjacent cells use coordinated atlas variants.
+     if(terrainImg.complete&&terrainImg.naturalWidth){
+       const row=((x+y)%3===0)?704:768,sx=((x*7+y*3)%12)*64;ctx.drawImage(terrainImg,sx,row,64,64,px,py,T,T);
+     }else{ctx.fillStyle='#827b78';ctx.fillRect(px,py,T,T);}
    }else if(v===1){
-     drawWorldTree(px,py,z.name);
+     ctx.fillStyle='#172d22';ctx.fillRect(px,py,T,T);
    }else{
-     // Sprite tile base: eight hand-authored pixel variants per biome.
-     const rowIndex=({forest:0,lake:1,cave:2,maze:3,castle:4})[k];
-     const tileVariant=((Math.floor(x/2)*73856093 ^ Math.floor(y/2)*19349663)>>>0)%8;
-     if(groundImg.complete&&groundImg.naturalWidth){
-       ctx.drawImage(groundImg,tileVariant*T,rowIndex*T,T,T,px,py,T,T);
-     }else{ctx.fillStyle=pal[variant];ctx.fillRect(px,py,T,T);}
-     // Procedural dressing layered over the sprite tile; deterministic per world coordinate.
-     const hash=((x*374761393+y*668265263+rowIndex*1442695041)>>>0);
-     const detail=(hash%100);
-     if(k==='forest'&&detail<10){
-       ctx.fillStyle='rgba(104,151,78,.75)';ctx.fillRect(px+2+(hash%8),py+7+((hash>>>4)%6),2,1);
-       if(detail<6){ctx.fillStyle='rgba(157,174,102,.8)';ctx.fillRect(px+5+(hash%5),py+4+((hash>>>7)%7),1,1);}
-     }else if(k==='lake'&&detail<9){
-       ctx.fillStyle='rgba(113,190,204,.48)';ctx.fillRect(px+2+(hash%8),py+4+((hash>>>5)%8),3+(hash%3),1);
-     }else if(k==='cave'&&detail<9){
-       ctx.fillStyle='rgba(170,127,221,.7)';ctx.fillRect(px+3+(hash%8),py+4+((hash>>>5)%7),1,2);
-       ctx.fillStyle='rgba(218,190,255,.55)';ctx.fillRect(px+5+(hash%6),py+5+((hash>>>8)%6),1,1);
-     }else if(k==='maze'&&detail<10){
-       ctx.fillStyle='rgba(170,101,65,.7)';ctx.fillRect(px+3+(hash%8),py+8+((hash>>>5)%5),2,1);
-     }else if(k==='castle'&&detail<9){
-       ctx.fillStyle='rgba(142,169,91,.75)';ctx.fillRect(px+3+(hash%8),py+5+((hash>>>5)%7),2,1);
-     }
-     // Sparse highlights break repetition without making the ground noisy.
-     if(detail===43||detail===77){ctx.fillStyle='rgba(238,231,190,.55)';ctx.fillRect(px+2+(hash%11),py+2+((hash>>>9)%11),1,1);}
+     // Consistent grass base; restrained variation avoids checkerboard noise.
+     if(terrainImg.complete&&terrainImg.naturalWidth){
+       const sx=((x*5+y*3)%8)*64;ctx.drawImage(terrainImg,sx,0,64,64,px,py,T,T);
+     }else{ctx.fillStyle=['#315a40','#2e563c','#355e43'][(x+y)%3];ctx.fillRect(px,py,T,T);}
+     const hash=((x*374761393+y*668265263)>>>0),detail=hash%100;
+     if(detail<5){ctx.fillStyle='rgba(130,174,91,.8)';ctx.fillRect(px+4+(hash%7),py+7+((hash>>>4)%5),2,1);}
    }
-   // Organic edge tint: soft fringe where biome fields meet.
-   let edge=false;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(biomeKeyAt(x+dx,y+dy)!==k)edge=true;
-   if(edge&&v===0){ctx.fillStyle=k==='cave'?'rgba(174,135,224,.10)':k==='lake'?'rgba(110,190,205,.10)':k==='maze'?'rgba(219,151,105,.09)':k==='castle'?'rgba(202,211,137,.10)':'rgba(117,174,113,.10)';ctx.fillRect(px,py,T,T);}
+
   }
  }
  // Vegetasi tersebar di seluruh area map; hanya render yang masuk viewport.
@@ -455,10 +412,10 @@ function draw(){
     ctx.fillStyle='#469c5b';ctx.fillRect(dx+d.ox+1,dy+d.oy+1,2,4);
     ctx.fillStyle=d.col;ctx.fillRect(dx+d.ox+sway,dy+d.oy-1,4,3);
   }else if(d.kind==='bush'){
-    const dk=biomeKeyAt(d.x,d.y),bc=dk==='cave'?'#65527d':dk==='maze'?'#8b563f':dk==='castle'?'#66834c':dk==='lake'?'#397b78':'#2d6347';ctx.fillStyle=bc;ctx.fillRect(dx+d.ox-2,dy+d.oy,8,5);
-    ctx.fillStyle=dk==='cave'?'#a18ac0':dk==='maze'?'#bd7954':dk==='castle'?'#9ab86a':dk==='lake'?'#66aaa0':'#4a8f68';ctx.fillRect(dx+d.ox-1,dy+d.oy-1,6,3);
+    const bc='#2d6347';ctx.fillStyle=bc;ctx.fillRect(dx+d.ox-2,dy+d.oy,8,5);
+    ctx.fillStyle='#4a8f68';ctx.fillRect(dx+d.ox-1,dy+d.oy-1,6,3);
   }else{
-    const dk=biomeKeyAt(d.x,d.y);ctx.fillStyle=dk==='cave'?'#8e79aa':dk==='maze'?'#c17a55':dk==='castle'?'#8eae62':dk==='lake'?'#4f9b9b':'#549e6b';ctx.fillRect(dx+d.ox,dy+d.oy+1,1.5,3);ctx.fillRect(dx+d.ox+3,dy+d.oy,1.5,4);
+    ctx.fillStyle='#549e6b';ctx.fillRect(dx+d.ox,dy+d.oy+1,1.5,3);ctx.fillRect(dx+d.ox+3,dy+d.oy,1.5,4);
   }
  }
 
