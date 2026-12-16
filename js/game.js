@@ -8,12 +8,13 @@ const SPRITE_URI = "assets/sprites.png";
 const PORTRAIT_URI = "assets/portraits.png";
 const MAPS_URI = "assets/Maps.png";
 
-const spriteImg=new Image(),portraitImg=new Image(),mapsImg=new Image();
+const spriteImg=new Image(),portraitImg=new Image(),mapsImg=new Image(),groundImg=new Image();
 let assetsReady=0;
-[spriteImg,portraitImg,mapsImg].forEach(im=>im.onload=()=>{assetsReady++;updateAllPreviews();});
+[spriteImg,portraitImg,mapsImg,groundImg].forEach(im=>im.onload=()=>{assetsReady++;updateAllPreviews();});
 spriteImg.src=SPRITE_URI;
 portraitImg.src=PORTRAIT_URI;
 mapsImg.src=MAPS_URI;
+groundImg.src="assets/ground_tiles.png";
 
 // Exact sprite & portrait frame maps
 const CHAR_FRAMES=[
@@ -408,15 +409,30 @@ function draw(){
    }else if(v===1){
      drawWorldTree(px,py,z.name);
    }else{
-     ctx.fillStyle=pal[variant];ctx.fillRect(px,py,T,T);
-     // Tekstur tanah per biome: lumut, pasir lembap, batu kristal, daun, dan taman.
-     const h=(x*37+y*19)%17;
-     if(k==='forest'&&h<5){ctx.fillStyle='rgba(118,176,104,.34)';ctx.fillRect(px+2,py+10,3,2);}
-     else if(k==='lake'&&h<5){ctx.fillStyle='rgba(120,190,197,.28)';ctx.fillRect(px+3,py+5,6,1);}
-     else if(k==='cave'&&h<5){ctx.fillStyle='rgba(183,137,255,.25)';ctx.fillRect(px+4,py+4,2,3);}
-     else if(k==='maze'&&h<5){ctx.fillStyle='rgba(224,139,92,.27)';ctx.fillRect(px+5,py+9,3,2);}
-     else if(k==='castle'&&h<5){ctx.fillStyle='rgba(173,207,120,.30)';ctx.fillRect(px+3,py+7,4,2);}
-     if((x*5+y*3)%23===0){ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(px+12,py+3,1,1);}
+     // Sprite tile base: eight hand-authored pixel variants per biome.
+     const rowIndex=({forest:0,lake:1,cave:2,maze:3,castle:4})[k];
+     const tileVariant=((x*73856093 ^ y*19349663)>>>0)%8;
+     if(groundImg.complete&&groundImg.naturalWidth){
+       ctx.drawImage(groundImg,tileVariant*T,rowIndex*T,T,T,px,py,T,T);
+     }else{ctx.fillStyle=pal[variant];ctx.fillRect(px,py,T,T);}
+     // Procedural dressing layered over the sprite tile; deterministic per world coordinate.
+     const hash=((x*374761393+y*668265263+rowIndex*1442695041)>>>0);
+     const detail=(hash%100);
+     if(k==='forest'&&detail<19){
+       ctx.fillStyle='rgba(104,151,78,.75)';ctx.fillRect(px+2+(hash%8),py+7+((hash>>>4)%6),2,1);
+       if(detail<6){ctx.fillStyle='rgba(157,174,102,.8)';ctx.fillRect(px+5+(hash%5),py+4+((hash>>>7)%7),1,1);}
+     }else if(k==='lake'&&detail<18){
+       ctx.fillStyle='rgba(113,190,204,.48)';ctx.fillRect(px+2+(hash%8),py+4+((hash>>>5)%8),3+(hash%3),1);
+     }else if(k==='cave'&&detail<17){
+       ctx.fillStyle='rgba(170,127,221,.7)';ctx.fillRect(px+3+(hash%8),py+4+((hash>>>5)%7),1,2);
+       ctx.fillStyle='rgba(218,190,255,.55)';ctx.fillRect(px+5+(hash%6),py+5+((hash>>>8)%6),1,1);
+     }else if(k==='maze'&&detail<20){
+       ctx.fillStyle='rgba(170,101,65,.7)';ctx.fillRect(px+3+(hash%8),py+8+((hash>>>5)%5),2,1);
+     }else if(k==='castle'&&detail<18){
+       ctx.fillStyle='rgba(142,169,91,.75)';ctx.fillRect(px+3+(hash%8),py+5+((hash>>>5)%7),2,1);
+     }
+     // Sparse highlights break repetition without making the ground noisy.
+     if(detail===43||detail===77){ctx.fillStyle='rgba(238,231,190,.55)';ctx.fillRect(px+2+(hash%11),py+2+((hash>>>9)%11),1,1);}
    }
    // Organic edge tint: soft fringe where biome fields meet.
    let edge=false;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(biomeKeyAt(x+dx,y+dy)!==k)edge=true;
