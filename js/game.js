@@ -87,27 +87,34 @@ add('cave',50,16,true,'Crystal Cave');
 add('maze',55,16,true,'Lost Gift Maze');
 add('castle',55,27,true,'Birthday Castle');
 
-// Batas biome organik: garis batas bergelombang deterministik, bukan kotak kaku.
-// Koordinat tetap stabil sehingga biome tidak berubah saat pemain bergerak.
+// Biome field: kontur organik berbasis elips + noise deterministik.
+// Forest adalah biome dasar; wilayah lain memiliki tepi tidak beraturan.
+function biomeNoise(x,y){
+  return (Math.sin(x*0.73+y*0.31)*0.48 + Math.sin(x*0.19-y*0.91)*0.32 + Math.cos(x*1.37+y*0.57)*0.20);
+}
+function ellipseField(x,y,cx,cy,rx,ry){
+  const n=biomeNoise(x,y)*0.095;
+  return Math.sqrt(((x-cx)/rx)**2+((y-cy)/ry)**2)-1+n;
+}
+function biomeKeyAt(tx,ty){
+  const x=tx+0.5,y=ty+0.5;
+  // Prioritas wilayah yang lebih spesifik pada titik yang saling berdekatan.
+  if(ellipseField(x,y,52.5,32.5,10.8,8.0)<0) return 'castle';
+  if(ellipseField(x,y,53.2,20.5,8.0,9.0)<0) return 'maze';
+  if(ellipseField(x,y,47.0,9.7,11.5,9.5)<0) return 'cave';
+  if(ellipseField(x,y,24.0,27.0,18.5,10.0)<0) return 'lake';
+  return 'forest';
+}
 function getZoneInfo(tx,ty){
-  const caveEdge=43+1.7*Math.sin(ty*.27)+.8*Math.sin(ty*.61);
-  const caveBottom=19+1.25*Math.sin(tx*.21)+.55*Math.sin(tx*.47);
-  const lakeTop=18.5+1.65*Math.sin(tx*.17)+.65*Math.sin(tx*.39);
-  const lakeRight=46+1.35*Math.sin(ty*.19);
-  const mazeLeft=51.5+1.45*Math.sin(ty*.23)+.55*Math.sin(ty*.51);
-  const mazeTop=14.5+1.0*Math.sin(tx*.18);
-  const castleTop=24+1.35*Math.sin(tx*.16)+.65*Math.sin(tx*.37);
-  const castleRight=51.5+1.15*Math.sin(ty*.22);
-
-  if(ty>=castleTop || (tx>=castleRight && ty>=20.5+1.1*Math.sin(tx*.14)))
-    return {name:'✨ LUMINOUS CASTLE GROUNDS',tint:'#ffe9a6',bg:'#303044',biome:'castle'};
-  if(tx>=mazeLeft && ty>=mazeTop)
-    return {name:'🌀 MYSTIC LABYRINTH',tint:'#d7b3ff',bg:'#292039',biome:'maze'};
-  if(tx>=caveEdge && ty<=caveBottom)
-    return {name:'🔮 VIOLET CRYSTAL CAVE',tint:'#e6a8ff',bg:'#241838',biome:'cave'};
-  if(ty>=lakeTop && tx<=lakeRight)
-    return {name:'💧 AZURE STARRY LAKE',tint:'#8ee3ff',bg:'#132f43',biome:'lake'};
-  return {name:'🌿 EMERALD FOREST',tint:'#9ef2b2',bg:'#172b24',biome:'forest'};
+  const k=biomeKeyAt(tx,ty);
+  const info={
+    forest:{name:'🌿 EMERALD FOREST',tint:'#9ef2b2',bg:'#203d2e'},
+    lake:{name:'💧 AZURE STARRY LAKE',tint:'#8ee3ff',bg:'#183b50'},
+    cave:{name:'🔮 VIOLET CRYSTAL CAVE',tint:'#e6a8ff',bg:'#29203e'},
+    maze:{name:'🌀 MYSTIC LABYRINTH',tint:'#ffc17b',bg:'#392638'},
+    castle:{name:'✨ LUMINOUS CASTLE GROUNDS',tint:'#ffe699',bg:'#344331'}
+  };
+  return {...info[k],key:k};
 }
 
 // buildFoliage dipanggil setelah TREE_ATLAS dan foliage diinisialisasi.
@@ -310,13 +317,9 @@ const TREE_ATLAS={
   }
 };
 const foliage=[];
-function zoneSeason(x,y){
-  const biome=getZoneInfo(x,y).biome;
-  if(biome==='cave')return 'snow';       // dedaunan pucat sebagai aksen kristal
-  if(biome==='maze')return 'autumn';     // palet merah, jingga, dan tembaga
-  if(biome==='castle')return 'spring';   // taman kastil yang terawat dan cerah
-  // Danau memakai hijau hanya di daratan/tepian; air tidak ditumbuhi pohon.
-  return 'green';
+function biomeFoliagePalette(x,y){
+  const k=biomeKeyAt(x,y);
+  return ({forest:'green',lake:'green',cave:'snow',maze:'autumn',castle:'spring'})[k];
 }
 function buildFoliage(){
   let rseed=20261216;
@@ -324,9 +327,9 @@ function buildFoliage(){
   const safe=[{x:8,y:10},{x:17,y:9},{x:11,y:10},{x:40,y:8},{x:29,y:23},{x:50,y:16},{x:55,y:16},{x:55,y:27}];
   const candidates=[];
   // Broad, staggered spacing creates organic woodland clearings instead of rows.
-  for(let gy=3;gy<MH-3;gy+=4.9){
-    for(let gx=3;gx<MW-3;gx+=5.1){
-      candidates.push({x:gx+0.5+rnd()*3.9,y:gy+0.3+rnd()*4.0,priority:rnd()});
+  for(let gy=3;gy<MH-3;gy+=3.8){
+    for(let gx=3;gx<MW-3;gx+=4.0){
+      candidates.push({x:gx+0.4+rnd()*3.0,y:gy+0.3+rnd()*3.0,priority:rnd()});
     }
   }
   candidates.sort((a,b)=>a.priority-b.priority);
@@ -339,24 +342,20 @@ function buildFoliage(){
       for(let xx=Math.max(0,x-2);xx<=Math.min(MW-1,x+2);xx++)
         if(map[yy][xx]===2||map[yy][xx]===3)nearPath=true;
     if(nearPath)continue;
-    const biome=getZoneInfo(x,y).biome;
-    if(biome==='lake' && rnd()<0.72)continue; // tepian danau tetap terbuka
-    const season=zoneSeason(x,y),isBush=rnd()<0.34;
+    const season=biomeFoliagePalette(x,y),isBush=rnd()<0.38;
     const choices=isBush?TREE_ATLAS.shrubs[season]:TREE_ATLAS[season];
     const pick=choices[Math.floor(rnd()*choices.length)];
     const big=!isBush&&pick[2]>120;
     foliage.push({x:x+(rnd()-.5)*.3,y:y+(rnd()-.5)*.3,sx:pick[0],sy:pick[1],sw:pick[2],sh:pick[3],
-      scale:isBush?0.28:(big?0.30:0.34),solid:!isBush&&rnd()<0.58,season,variant:Math.floor(rnd()*3)});
+      scale:isBush?0.30:(big?0.34:0.38),solid:!isBush&&rnd()<0.58,season,variant:Math.floor(rnd()*3)});
   }
   // Smaller undergrowth uses the same seasonal palette as its biome.
-  for(let i=0;i<72;i++){
+  for(let i=0;i<120;i++){
     const x=3+rnd()*(MW-6),y=3+rnd()*(MH-6),ix=Math.floor(x),iy=Math.floor(y);
     if(map[iy]?.[ix]!==0)continue;
     if(safe.some(p=>Math.hypot(p.x-x,p.y-y)<3.0))continue;
     if(foliage.some(t=>Math.hypot(t.x-x,t.y-y)<2.0))continue;
-    const biome=getZoneInfo(ix,iy).biome;
-    if(biome==='lake' && rnd()<0.82)continue;
-    const season=zoneSeason(ix,iy),pick=TREE_ATLAS.shrubs[season][Math.floor(rnd()*TREE_ATLAS.shrubs[season].length)];
+    const season=biomeFoliagePalette(ix,iy),pick=TREE_ATLAS.shrubs[season][Math.floor(rnd()*TREE_ATLAS.shrubs[season].length)];
     foliage.push({x,y,sx:pick[0],sy:pick[1],sw:pick[2],sh:pick[3],scale:0.22,solid:false,season,variant:Math.floor(rnd()*3)});
   }
 }
@@ -371,7 +370,7 @@ function drawFoliageItem(t,camX,camY){
 function drawWorldTree(px,py,zoneName){
   // Pohon batas map menggunakan variasi atlas musiman yang sama.
   if(!mapsImg.complete||!mapsImg.naturalWidth)return;
-  const season=zoneSeason(Math.floor(px/T),Math.floor(py/T));
+  const season=zoneName.includes('CAVE')?'snow':zoneName.includes('LABYRINTH')?'autumn':zoneName.includes('CASTLE')?'spring':'green';
   const a=TREE_ATLAS[season][1];
   ctx.drawImage(mapsImg,a[0],a[1],a[2],a[3],px-14,py-24,44,38);
 }
@@ -385,28 +384,45 @@ function draw(){
  for(let y=Math.floor(camY/T);y<Math.floor(camY/T)+H/T+2;y++){
   for(let x=Math.floor(camX/T);x<Math.floor(camX/T)+W/T+2;x++){
    let v=map[y]?.[x]??1,px=x*T-camX,py=y*T-camY;
-   const z=getZoneInfo(x,y);
+   const z=getZoneInfo(x,y),k=z.key;
+   const palettes={
+    forest:['#244a36','#2a513b','#315a40'],lake:['#1b4055','#20485e','#28536a'],
+    cave:['#29213d','#302545','#382b50'],maze:['#382737','#422d3b','#493143'],
+    castle:['#354b35','#3d563a','#466141']
+   };
+   const pal=palettes[k],variant=(Math.floor(x*13+y*7+Math.sin(x*2.1+y)*3)%3+3)%3;
    if(v===3){
-     ctx.fillStyle='#1d5882';ctx.fillRect(px,py,T,T);
-     ctx.fillStyle='#7cd8ff';
-     const wave=Math.sin(now/320+x+y)*2;
-     ctx.fillRect(px+3+wave,py+5,6,1.5);
-     ctx.fillRect(px+6-wave,py+11,5,1.5);
+     // Air danau dengan pola riak halus dan variasi warna, bukan blok polos.
+     ctx.fillStyle=((x+y)%3===0)?'#174b70':'#1b5a7b';ctx.fillRect(px,py,T,T);
+     ctx.fillStyle='rgba(133,220,255,.72)';
+     const wave=Math.sin(now/430+x*0.7+y*0.4)*2;
+     ctx.fillRect(px+3+wave,py+5,5,1);ctx.fillRect(px+8-wave,py+11,4,1);
+     if((x*7+y*11)%9===0){ctx.fillStyle='rgba(211,246,255,.35)';ctx.fillRect(px+2,py+2,2,1);}
    }else if(v===2){
-     ctx.fillStyle=z.name.includes('CASTLE')?'#7c6a8f':(z.name.includes('CAVE')?'#4e3b69':'#6e5c6e');
-     ctx.fillRect(px,py,T,T);
-     ctx.fillStyle='#968299';ctx.fillRect(px+3,py+4,2,2);ctx.fillRect(px+11,py+11,2,2);
+     const pathColor=k==='castle'?'#9b8b9e':k==='cave'?'#6d5b88':k==='maze'?'#866477':'#82738b';
+     ctx.fillStyle=pathColor;ctx.fillRect(px,py,T,T);
+     ctx.fillStyle='rgba(245,225,255,.22)';
+     if((x+y)%2===0)ctx.fillRect(px+3,py+4,2,2);
+     ctx.fillRect(px+11,py+11,1,1);
+     ctx.fillStyle='rgba(28,20,38,.18)';ctx.fillRect(px,py+14,T,2);
    }else if(v===1){
      drawWorldTree(px,py,z.name);
    }else{
-     ctx.fillStyle=z.name.includes('LAKE')?'#1c4559':(z.name.includes('CAVE')?'#271c3d':(z.name.includes('LABYRINTH')?'#262038':(z.name.includes('CASTLE')?'#352947':'#264739')));
-     ctx.fillRect(px,py,T,T);
-     ctx.fillStyle='rgba(255,255,255,0.03)';
-     if((x+y)%2===0)ctx.fillRect(px+2,py+2,4,4);
+     ctx.fillStyle=pal[variant];ctx.fillRect(px,py,T,T);
+     // Tekstur tanah per biome: lumut, pasir lembap, batu kristal, daun, dan taman.
+     const h=(x*37+y*19)%17;
+     if(k==='forest'&&h<5){ctx.fillStyle='rgba(118,176,104,.34)';ctx.fillRect(px+2,py+10,3,2);}
+     else if(k==='lake'&&h<5){ctx.fillStyle='rgba(120,190,197,.28)';ctx.fillRect(px+3,py+5,6,1);}
+     else if(k==='cave'&&h<5){ctx.fillStyle='rgba(183,137,255,.25)';ctx.fillRect(px+4,py+4,2,3);}
+     else if(k==='maze'&&h<5){ctx.fillStyle='rgba(224,139,92,.27)';ctx.fillRect(px+5,py+9,3,2);}
+     else if(k==='castle'&&h<5){ctx.fillStyle='rgba(173,207,120,.30)';ctx.fillRect(px+3,py+7,4,2);}
+     if((x*5+y*3)%23===0){ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(px+12,py+3,1,1);}
    }
+   // Organic edge tint: soft fringe where biome fields meet.
+   let edge=false;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(biomeKeyAt(x+dx,y+dy)!==k)edge=true;
+   if(edge&&v===0){ctx.fillStyle=k==='cave'?'rgba(174,135,224,.10)':k==='lake'?'rgba(110,190,205,.10)':k==='maze'?'rgba(219,151,105,.09)':k==='castle'?'rgba(202,211,137,.10)':'rgba(117,174,113,.10)';ctx.fillRect(px,py,T,T);}
   }
  }
-
  // Vegetasi tersebar di seluruh area map; hanya render yang masuk viewport.
  for(const t of foliage){
   const ax=t.x*T-camX,ay=t.y*T-camY;
@@ -423,10 +439,10 @@ function draw(){
     ctx.fillStyle='#469c5b';ctx.fillRect(dx+d.ox+1,dy+d.oy+1,2,4);
     ctx.fillStyle=d.col;ctx.fillRect(dx+d.ox+sway,dy+d.oy-1,4,3);
   }else if(d.kind==='bush'){
-    ctx.fillStyle='#2d6347';ctx.fillRect(dx+d.ox-2,dy+d.oy,8,5);
-    ctx.fillStyle='#4a8f68';ctx.fillRect(dx+d.ox-1,dy+d.oy-1,6,3);
+    const dk=biomeKeyAt(d.x,d.y),bc=dk==='cave'?'#65527d':dk==='maze'?'#8b563f':dk==='castle'?'#66834c':dk==='lake'?'#397b78':'#2d6347';ctx.fillStyle=bc;ctx.fillRect(dx+d.ox-2,dy+d.oy,8,5);
+    ctx.fillStyle=dk==='cave'?'#a18ac0':dk==='maze'?'#bd7954':dk==='castle'?'#9ab86a':dk==='lake'?'#66aaa0':'#4a8f68';ctx.fillRect(dx+d.ox-1,dy+d.oy-1,6,3);
   }else{
-    ctx.fillStyle='#549e6b';ctx.fillRect(dx+d.ox,dy+d.oy+1,1.5,3);ctx.fillRect(dx+d.ox+3,dy+d.oy,1.5,4);
+    const dk=biomeKeyAt(d.x,d.y);ctx.fillStyle=dk==='cave'?'#8e79aa':dk==='maze'?'#c17a55':dk==='castle'?'#8eae62':dk==='lake'?'#4f9b9b':'#549e6b';ctx.fillRect(dx+d.ox,dy+d.oy+1,1.5,3);ctx.fillRect(dx+d.ox+3,dy+d.oy,1.5,4);
   }
  }
 
