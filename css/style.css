@@ -1,1 +1,111 @@
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d0c18;color:#f8f1ff;font-family:system-ui,Arial,sans-serif;user-select:none}
+button,input,select{font:inherit}
+button{cursor:pointer;color:#fff;border:1px solid #8b79b5;background:#382f59;border-radius:9px;padding:9px 13px;font-weight:700;transition:transform .08s,background .15s,border-color .15s}
+button:active{transform:translateY(2px)}button:disabled{opacity:.65;cursor:default}.hidden{display:none!important}
 
+#app{position:relative;width:100vw;height:100dvh;max-width:920px;max-height:530px;margin:auto;top:50%;transform:translateY(-50%);background:#172226;border:2px solid #594b7a;border-radius:12px;overflow:hidden;box-shadow:0 12px 42px #000000aa}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+
+/* Top HUD */
+#top{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:3}
+.hudLeft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:auto}
+.pill{background:#171426e0;border:1px solid #75659a;border-radius:9px;padding:6px 10px;font-size:clamp(9px,2vw,12px);text-shadow:1px 1px #000;display:flex;align-items:center;gap:6px}
+.iconBtn{padding:6px 9px;font-size:11px;background:#2a2246;border-color:#8b79b5}
+#hudPortrait{width:24px;height:24px;border-radius:6px;border:1px solid #d7beff;background:#120f22;image-rendering:pixelated}
+#questBox{max-width:52%;text-align:right;flex-direction:column;align-items:flex-end;gap:2px}
+#zoneLabel{font-size:9.5px;color:#b8e7ff;letter-spacing:.5px;text-transform:uppercase}
+#quest{font-size:clamp(9.5px,2vw,12px);color:#fff0c4}
+
+/* Bottom Controls */
+#controls{position:absolute;bottom:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;z-index:3}
+#stick{width:94px;height:94px;border-radius:50%;background:#1b183ba6;border:2px solid #a899d288;position:relative;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:36px;height:36px;left:27px;top:27px;border-radius:50%;background:#b6a1e9;border:2px solid #eee1ff}
+#action{pointer-events:auto;border-radius:50%;width:68px;height:68px;background:#805bb5;border:2px solid #e3caff;font-size:12px;box-shadow:0 4px 14px #00000088}
+
+/* Toast */
+#toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:#211a38f2;border:1px solid #c3a7ee;border-radius:9px;padding:6px 12px;font-size:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:8;white-space:nowrap}
+
+/* Panels & Cards */
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0b0b18e0;padding:12px;z-index:6}
+.card{position:relative;width:min(95%,590px);max-height:95%;overflow:auto;background:#201c35;border:2px solid #8b76b5;border-radius:14px;padding:15px 17px;text-align:center;box-shadow:0 10px 30px #00000099}
+#confettiLayer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;border-radius:12px}
+.confettiPiece{position:absolute;top:-12px;width:7px;height:12px;animation:confettiDrop 2.8s linear forwards}
+@keyframes confettiDrop{to{transform:translateY(430px) rotate(650deg);opacity:.15}}
+h1{font-size:clamp(17px,3.6vw,24px);margin:2px 0 8px;color:#f3d9ff;letter-spacing:1px}
+p{font-size:clamp(11px,2.4vw,13.5px);line-height:1.45;color:#e3d9f4;margin:6px 0}
+.small{font-size:11px;color:#bfb3d5;margin:4px 0}
+
+/* Creator & Preview Layout */
+.creatorLayout{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;text-align:left;margin:8px 0}
+@media(max-width:520px){.creatorLayout{grid-template-columns:1fr;text-align:center}}
+.previewBox{background:#151226;border:1px solid #75639c;border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.previewRow{display:flex;align-items:center;justify-content:center;gap:10px}
+.portraitFrame{width:64px;height:64px;border-radius:10px;border:2px solid #cbb2f5;background:#1c1733;image-rendering:pixelated}
+.spritePreviewCanvas{width:56px;height:72px;border-radius:10px;border:1px solid #726199;background:#1c292b;image-rendering:pixelated}
+.dirMiniRow{display:flex;gap:4px}
+.dirMiniBtn{padding:3px 7px;font-size:10px;border-radius:6px;background:#292242}
+.dirMiniBtn.active{background:#6c48a6;border-color:#ffe494}
+
+.optGroup{margin:8px 0}
+.optLabel{font-size:11px;color:#d6c6f5;margin-bottom:5px;display:block;font-weight:700}
+.swatches,.exprRow,.charRow{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:520px){.swatches,.exprRow,.charRow{justify-content:center}}
+.swatch{width:25px;height:25px;padding:0;border-radius:50%}
+.miniChoice{padding:5px 9px;font-size:11px;background:#2b2346}
+.miniChoice.active{background:#6d49a8;border-color:#ffe494;color:#fff7d6}
+#playerName{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #8877ad;background:#151326;color:white;margin:2px 0 4px}
+
+/* Pause Panel Split */
+.pauseLayout{display:grid;grid-template-columns:138px 1fr;gap:12px;align-items:center;margin:8px 0}
+@media(max-width:500px){.pauseLayout{grid-template-columns:1fr}}
+
+/* Dialogue */
+#dialogue{position:absolute;left:5%;right:5%;bottom:12px;background:#201b35f5;border:2px solid #9a85c8;border-radius:11px;padding:10px 13px;z-index:5;display:flex;gap:11px;align-items:center}
+#dialogPortrait{width:56px;height:56px;border-radius:9px;border:1px solid #bfa4eb;background:#141024;flex-shrink:0;image-rendering:pixelated}
+.dialogBody{flex:1;text-align:left}
+#speaker{font-weight:800;color:#e8cbff;font-size:12px;display:flex;align-items:center;gap:6px}
+#dialogText{font-size:12.5px;margin:4px 0 8px;line-height:1.4}
+
+/* Inventory */
+.invGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0;text-align:left}
+.invSlot{background:#171329;border:1px solid #5f4f85;border-radius:9px;padding:9px}
+.invSlot.owned{border-color:#ffd978;background:#272042}
+.invTitle{font-size:12px;font-weight:700;color:#f4e6ff}
+.invDesc{font-size:10.5px;color:#b8a8d8;margin-top:3px;line-height:1.35}
+
+/* Memory Forest */
+#memoryGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px auto;max-width:340px}
+.mem{height:52px;font-size:22px;background:#393057;border:1px solid #7d6aa8}
+.mem.matched{background:#2d4f49;border-color:#7ce0c3;box-shadow:0 0 8px #5fd3b355}
+
+/* Starry Lake */
+#catchCanvas{width:min(100%,420px);height:156px;background:#152b49;border:1px solid #6e9ac1;border-radius:8px;image-rendering:pixelated;touch-action:none}
+
+/* Crystal Cave */
+#crystalButtons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px}
+#crystalButtons button{font-size:20px;padding:12px 0}
+#crystalButtons button[data-c="0"]{border-color:#72d6ff;color:#9be5ff}
+#crystalButtons button[data-c="1"]{border-color:#f6d574;color:#ffe594}
+#crystalButtons button[data-c="2"]{border-color:#e58cff;color:#f1b3ff}
+#crystalButtons button[data-c="3"]{border-color:#7ef2b2;color:#a8ffd0}
+
+/* Lost Gift Maze */
+#mazeGrid{display:grid;gap:3px;justify-content:center;margin:10px auto;touch-action:manipulation}
+.mazeCell{width:clamp(18px,4.5vw,25px);height:clamp(18px,4.5vw,25px);padding:0;border-radius:3px;border:0;background:#53616c;display:flex;align-items:center;justify-content:center;font-size:12px}
+.mazeWall{background:#24334b}.mazePath{background:#8a7c73}.mazeFog{background:#171a2b}
+.mazePlayer{background:#c69af5;box-shadow:0 0 8px #e4c6ff}.mazeKey{background:#527c88;color:#ffe37a;font-weight:bold}
+.mazeGoal{background:#6b5544;color:#f4d36f}.mazeGoal.unlocked{background:#f4d36f;color:#2a1f10;box-shadow:0 0 8px #ffe38f}
+.mazeStep{outline:1px dashed #ffffff66;cursor:pointer}
+#mazePad{display:grid;grid-template-columns:repeat(3,40px);gap:4px;justify-content:center;margin:6px}
+#mazePad button{padding:6px}
+
+/* Birthday Castle */
+#castleLockRow{display:flex;justify-content:center;gap:8px;margin:12px auto}
+.lockSlot{width:46px;height:52px;border-radius:10px;background:#161329;border:2px solid #7662a3;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;font-weight:800;transition:transform .15s,border-color .2s,background .2s}
+.lockSlot span{font-size:9px;color:#a696c7;margin-top:2px}
+.lockSlot.aligned{background:#342a57;border-color:#ffe07d;color:#ffe48f;box-shadow:0 0 12px #ffd86b66;transform:translateY(-2px)}
+#castleButtons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px auto;max-width:380px}
+#castleButtons button{font-size:12px;padding:9px 8px}
+.rowActions{display:flex;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+
+@media(orientation:portrait){#app{width:100vw;height:56.25vw;max-height:100dvh;top:50%;border-radius:0}#controls{bottom:5px}#stick{width:76px;height:76px}#nub{width:28px;height:28px;left:22px;top:22px}#action{width:56px;height:56px;font-size:11px}}
