@@ -1,43 +1,17 @@
-# Birthday Quest v0.10
+# Birthday Quest v13 — 64px Terrain Rebuild
 
-Game HTML5 offline yang sudah dipisah menjadi file HTML, CSS, JavaScript, dan aset gambar.
+This rebuild uses the supplied terrain sheet as a 16×16 atlas of 64×64 px cells.
+The original character, portrait, and tree atlases are retained.
 
-## Struktur folder
+## Files
+- `index.html` — game and existing quest/UI logic
+- `assets/terrain_64_tileset.png` — cleaned 16×16 terrain atlas (64px cells)
+- `assets/Maps.png` — tree and shrub atlas
+- `assets/portraits.png` — portrait atlas
+- `assets/sprites.png` — character sprite atlas
 
-```text
-birthday-quest/
-├── index.html
-├── css/
-│   └── style.css
-├── js/
-│   └── game.js
-├── assets/
-│   ├── sprites.png
-│   ├── portraits.png
-│   └── Maps.png
-└── README.md
-```
+## GitHub Pages
+Upload the contents of this folder to the repository root, then enable Pages from `main` / `(root)`.
 
-## Menjalankan secara lokal
-
-Buka `index.html` di browser. Untuk pengujian yang lebih konsisten, jalankan server lokal sederhana:
-
-```bash
-python -m http.server 8000
-```
-
-Lalu buka `http://localhost:8000`.
-
-## Upload ke GitHub
-
-1. Buat repository baru di GitHub.
-2. Upload seluruh isi folder ini (bukan hanya `index.html`).
-3. Pastikan struktur folder tetap sama.
-4. Untuk menerbitkan sebagai GitHub Pages: buka **Settings → Pages**, pilih **Deploy from a branch**, pilih branch `main` dan folder `/ (root)`, lalu simpan.
-5. Setelah deployment selesai, game dapat dibuka melalui URL GitHub Pages.
-
-## Catatan
-
-- Jangan memindahkan `index.html` keluar dari folder root tanpa mengubah jalur CSS, JavaScript, dan aset.
-- File aset gambar dipisah supaya lebih mudah diganti atau dikelola.
-- Logika permainan tetap berada di `js/game.js`; tampilan berada di `css/style.css`.
+## Notes
+The terrain renderer now samples the 64px atlas for grass, dirt, stone paths, and water, with deterministic tile variation. This is a first rebuild pass: test it in GitHub Pages, especially character scale, object interactions, and biome transitions on mobile. No rain or automatic season cycle is implemented.
