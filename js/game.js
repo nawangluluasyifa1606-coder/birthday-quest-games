@@ -87,12 +87,27 @@ add('cave',50,16,true,'Crystal Cave');
 add('maze',55,16,true,'Lost Gift Maze');
 add('castle',55,27,true,'Birthday Castle');
 
+// Batas biome organik: garis batas bergelombang deterministik, bukan kotak kaku.
+// Koordinat tetap stabil sehingga biome tidak berubah saat pemain bergerak.
 function getZoneInfo(tx,ty){
-  if(ty>=24||ty>=20&&tx>=52)return {name:'✨ LUMINOUS CASTLE GROUNDS',tint:'#ffe699',bg:'#2c213b'};
-  if(tx>=52&&ty>=14)return {name:'🌀 MYSTIC LABYRINTH',tint:'#d7b3ff',bg:'#231c36'};
-  if(tx>=44&&ty<=19)return {name:'🔮 VIOLET CRYSTAL CAVE',tint:'#e6a8ff',bg:'#241838'};
-  if(ty>=19&&tx<46)return {name:'💧 AZURE STARRY LAKE',tint:'#8ee3ff',bg:'#13293d'};
-  return {name:'🌿 EMERALD FOREST',tint:'#9ef2b2',bg:'#172b24'};
+  const caveEdge=43+1.7*Math.sin(ty*.27)+.8*Math.sin(ty*.61);
+  const caveBottom=19+1.25*Math.sin(tx*.21)+.55*Math.sin(tx*.47);
+  const lakeTop=18.5+1.65*Math.sin(tx*.17)+.65*Math.sin(tx*.39);
+  const lakeRight=46+1.35*Math.sin(ty*.19);
+  const mazeLeft=51.5+1.45*Math.sin(ty*.23)+.55*Math.sin(ty*.51);
+  const mazeTop=14.5+1.0*Math.sin(tx*.18);
+  const castleTop=24+1.35*Math.sin(tx*.16)+.65*Math.sin(tx*.37);
+  const castleRight=51.5+1.15*Math.sin(ty*.22);
+
+  if(ty>=castleTop || (tx>=castleRight && ty>=20.5+1.1*Math.sin(tx*.14)))
+    return {name:'✨ LUMINOUS CASTLE GROUNDS',tint:'#ffe9a6',bg:'#303044',biome:'castle'};
+  if(tx>=mazeLeft && ty>=mazeTop)
+    return {name:'🌀 MYSTIC LABYRINTH',tint:'#d7b3ff',bg:'#292039',biome:'maze'};
+  if(tx>=caveEdge && ty<=caveBottom)
+    return {name:'🔮 VIOLET CRYSTAL CAVE',tint:'#e6a8ff',bg:'#241838',biome:'cave'};
+  if(ty>=lakeTop && tx<=lakeRight)
+    return {name:'💧 AZURE STARRY LAKE',tint:'#8ee3ff',bg:'#132f43',biome:'lake'};
+  return {name:'🌿 EMERALD FOREST',tint:'#9ef2b2',bg:'#172b24',biome:'forest'};
 }
 
 // buildFoliage dipanggil setelah TREE_ATLAS dan foliage diinisialisasi.
@@ -296,11 +311,11 @@ const TREE_ATLAS={
 };
 const foliage=[];
 function zoneSeason(x,y){
-  const name=getZoneInfo(x,y).name;
-  if(name.includes('LAKE'))return 'snow';
-  if(name.includes('CAVE'))return 'snow';
-  if(name.includes('LABYRINTH')||name.includes('CASTLE'))return 'autumn';
-  // Emerald Forest: mostly green, with occasional fresh spring foliage.
+  const biome=getZoneInfo(x,y).biome;
+  if(biome==='cave')return 'snow';       // dedaunan pucat sebagai aksen kristal
+  if(biome==='maze')return 'autumn';     // palet merah, jingga, dan tembaga
+  if(biome==='castle')return 'spring';   // taman kastil yang terawat dan cerah
+  // Danau memakai hijau hanya di daratan/tepian; air tidak ditumbuhi pohon.
   return 'green';
 }
 function buildFoliage(){
@@ -324,7 +339,9 @@ function buildFoliage(){
       for(let xx=Math.max(0,x-2);xx<=Math.min(MW-1,x+2);xx++)
         if(map[yy][xx]===2||map[yy][xx]===3)nearPath=true;
     if(nearPath)continue;
-    const season=zoneSeason(x,y),isBush=rnd()<0.30;
+    const biome=getZoneInfo(x,y).biome;
+    if(biome==='lake' && rnd()<0.72)continue; // tepian danau tetap terbuka
+    const season=zoneSeason(x,y),isBush=rnd()<0.34;
     const choices=isBush?TREE_ATLAS.shrubs[season]:TREE_ATLAS[season];
     const pick=choices[Math.floor(rnd()*choices.length)];
     const big=!isBush&&pick[2]>120;
@@ -337,6 +354,8 @@ function buildFoliage(){
     if(map[iy]?.[ix]!==0)continue;
     if(safe.some(p=>Math.hypot(p.x-x,p.y-y)<3.0))continue;
     if(foliage.some(t=>Math.hypot(t.x-x,t.y-y)<2.0))continue;
+    const biome=getZoneInfo(ix,iy).biome;
+    if(biome==='lake' && rnd()<0.82)continue;
     const season=zoneSeason(ix,iy),pick=TREE_ATLAS.shrubs[season][Math.floor(rnd()*TREE_ATLAS.shrubs[season].length)];
     foliage.push({x,y,sx:pick[0],sy:pick[1],sw:pick[2],sh:pick[3],scale:0.22,solid:false,season,variant:Math.floor(rnd()*3)});
   }
@@ -352,7 +371,7 @@ function drawFoliageItem(t,camX,camY){
 function drawWorldTree(px,py,zoneName){
   // Pohon batas map menggunakan variasi atlas musiman yang sama.
   if(!mapsImg.complete||!mapsImg.naturalWidth)return;
-  const season=zoneName.includes('CAVE')?'snow':zoneName.includes('CASTLE')?'autumn':'green';
+  const season=zoneSeason(Math.floor(px/T),Math.floor(py/T));
   const a=TREE_ATLAS[season][1];
   ctx.drawImage(mapsImg,a[0],a[1],a[2],a[3],px-14,py-24,44,38);
 }
