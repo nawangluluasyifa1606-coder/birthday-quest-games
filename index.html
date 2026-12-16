@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Birthday Quest v0.10 - Sprite, Animasi &amp; Ekspresi</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+<canvas id="world" width="480" height="270"></canvas>
+
+<!-- HUD -->
+<div id="top">
+  <div class="hudLeft">
+    <div class="pill">
+      <canvas id="hudPortrait" width="64" height="64"></canvas>
+      <span>✦ <b style="color:#c9a8ff">v0.10</b> · <span id="fragHud">★ 0/5</span></span>
+    </div>
+    <button id="btnInv" class="iconBtn">🎒 TAS</button>
+    <button id="btnMute" class="iconBtn">🔊</button>
+    <button id="btnPause" class="iconBtn">⏸ PAUSE</button>
+  </div>
+  <div id="questBox" class="pill">
+    <div id="zoneLabel">🌿 EMERALD FOREST</div>
+    <div id="quest">MISI: Temui Penjaga Hutan</div>
+  </div>
+</div>
+
+<!-- Touch Controls -->
+<div id="controls">
+  <div id="stick"><div id="nub"></div></div>
+  <button id="action">AKSI</button>
+</div>
+<div id="toast"></div>
+
+<!-- Intro -->
+<div id="intro" class="panel"><div class="card">
+  <h1>✦ BIRTHDAY QUEST ✦</h1>
+  <p>Jelajahi empat wilayah penuh warna—dari hutan hijau, danau biru, gua kristal ungu, hingga labirin misterius—demi membuka gerbang kastil ulang tahun.</p>
+  <p class="small">Kontrol: WASD / Panah / Joystick · Spasi / Enter / E / AKSI · Esc (Pause)</p>
+  <button id="begin">MULAI PETUALANGAN</button>
+</div></div>
+
+<!-- Character Creator -->
+<div id="creator" class="panel hidden"><div class="card">
+  <h1>BUAT PETUALANG</h1>
+  <div class="creatorLayout">
+    <div class="previewBox">
+      <div class="previewRow">
+        <canvas id="creatorPortrait" class="portraitFrame" width="64" height="64"></canvas>
+        <canvas id="creatorSprite" class="spritePreviewCanvas" width="28" height="36"></canvas>
+      </div>
+      <div class="dirMiniRow">
+        <button class="dirMiniBtn active" data-pdir="down">▼</button>
+        <button class="dirMiniBtn" data-pdir="left">◀</button>
+        <button class="dirMiniBtn" data-pdir="up">▲</button>
+        <button class="dirMiniBtn" data-pdir="right">▶</button>
+      </div>
+      <span id="previewCaption" class="small" style="font-size:10px">Arka · Ceria</span>
+    </div>
+
+    <div>
+      <input id="playerName" maxlength="16" placeholder="Nama karakter">
+
+      <div class="optGroup">
+        <span class="optLabel">Karakter Dasar</span>
+        <div class="charRow">
+          <button class="miniChoice charBtn active" data-char="3">Arka (Pirang)</button>
+          <button class="miniChoice charBtn" data-char="1">Vespera (Ungu)</button>
+          <button class="miniChoice charBtn" data-char="2">Aurelia (Emas)</button>
+          <button class="miniChoice charBtn" data-char="0">Scarlet (Merah)</button>
+        </div>
+      </div>
+      <div class="optGroup">
+        <span class="optLabel">Ekspresi Wajah</span>
+        <div class="exprRow">
+          <button class="miniChoice exprBtn active" data-expr="cheer">Ceria (^_^)</button>
+          <button class="miniChoice exprBtn" data-expr="focus">Fokus (•_•)</button>
+          <button class="miniChoice exprBtn" data-expr="wink">Semangat (^-^)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button id="enterWorld" style="margin-top:4px">MASUK DUNIA</button>
+</div></div>
+
+<!-- Inventory Panel -->
+<div id="invPanel" class="panel hidden"><div class="card">
+  <h1>🎒 TAS PETUALANG</h1>
+  <p class="small">Perlengkapan &amp; pecahan bintang yang sudah kamu kumpulkan.</p>
+  <div id="invList" class="invGrid"></div>
+  <button id="closeInv">TUTUP TAS</button>
+</div></div>
+
+<!-- Pause Panel -->
+<div id="pausePanel" class="panel hidden"><div class="card">
+  <h1>⏸ JEDA PERMAINAN</h1>
+  <div class="pauseLayout">
+    <div class="previewBox">
+      <div class="previewRow">
+        <canvas id="pausePortrait" class="portraitFrame" width="64" height="64"></canvas>
+        <canvas id="pauseSprite" class="spritePreviewCanvas" width="28" height="36"></canvas>
+      </div>
+      <span id="pauseCaption" class="small" style="font-size:10px">Arka · Ceria</span>
+    </div>
+    <div style="text-align:left">
+      <p style="margin-top:0">Ubah ekspresi wajah karaktermu kapan saja saat jeda.</p>
+      <div class="optGroup">
+        <span class="optLabel">Ekspresi Wajah</span>
+        <div class="exprRow">
+          <button class="miniChoice pauseExprBtn" data-expr="cheer">Ceria (^_^)</button>
+          <button class="miniChoice pauseExprBtn" data-expr="focus">Fokus (•_•)</button>
+          <button class="miniChoice pauseExprBtn" data-expr="wink">Semangat (^-^)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="rowActions">
+    <button id="resumeGame">LANJUTKAN</button>
+    <button id="restartAll">ULANG DARI AWAL</button>
+  </div>
+</div></div>
+
+<!-- Dialogue -->
+<div id="dialogue" class="hidden">
+  <canvas id="dialogPortrait" width="64" height="64"></canvas>
+  <div class="dialogBody">
+    <div id="speaker"><span id="speakerBadge"></span><span id="speakerName"></span></div>
+    <div id="dialogText"></div>
+    <button id="nextDialog">LANJUT</button>
+  </div>
+</div>
+
+<!-- 1. MEMORY FOREST -->
+<div id="memoryPanel" class="panel hidden"><div class="card">
+  <h1>🌿 MEMORY FOREST</h1>
+  <p>Amati simbol sebentar, lalu cocokkan 6 pasang simbol hutan dengan langkah sesedikit mungkin.</p>
+  <div id="memoryGrid"></div>
+  <div id="memoryStatus" class="small">Pasangan: 0/6 · Langkah: 0 · Combo: 0x</div>
+  <div class="rowActions"><button id="resetMemory">ACAK ULANG</button><button id="closeMemory">KEMBALI</button></div>
+</div></div>
+
+<!-- 2. STARRY LAKE -->
+<div id="catchPanel" class="panel hidden"><div class="card">
+  <h1>💧 STARRY LAKE</h1>
+  <p>Geser perahu di danau untuk mengumpulkan 15 poin bintang (✦ = +1, 🌟 = +2). Hindari batu!</p>
+  <canvas id="catchCanvas" width="420" height="156"></canvas>
+  <div id="catchStatus" class="small">Poin 0/15 · Waktu 30 · Combo 0x</div>
+  <div class="rowActions">
+    <button id="catchLeft">◀</button>
+    <button id="retryCatch" class="hidden">COBA LAGI</button>
+    <button id="catchRight">▶</button>
+    <button id="closeCatch">KEMBALI</button>
+  </div>
+</div></div>
+
+<!-- 3. CRYSTAL CAVE -->
+<div id="cavePanel" class="panel hidden"><div class="card">
+  <h1>🔮 CRYSTAL CAVE</h1>
+  <p>Dengarkan nada &amp; amati urutan kristal, lalu ulangi polanya selama 3 ronde.</p>
+  <div id="caveStatus" class="small">Amati pola...</div>
+  <div id="crystalButtons">
+    <button data-c="0">◆</button>
+    <button data-c="1">✦</button>
+    <button data-c="2">❖</button>
+    <button data-c="3">✧</button>
+  </div>
+  <div class="rowActions"><button id="replayCave">ULANGI POLA</button><button id="closeCave">KEMBALI</button></div>
+</div></div>
+
+<!-- 4. LOST GIFT MAZE -->
+<div id="mazePanel" class="panel hidden"><div class="card">
+  <h1>🌀 LOST GIFT MAZE</h1>
+  <p>Ambil <b>Kunci Emas (🔑)</b> di dalam kabut lentera, lalu buka <b>Peti Hadiah (🎁)</b>! Ketuk petak di sebelah karakter atau gunakan tombol arah.</p>
+  <div id="mazeGrid"></div>
+  <div id="mazeStatus" class="small">Status: Cari Kunci Emas (🔑) dulu!</div>
+  <div id="mazePad"><span></span><button data-dir="up">▲</button><span></span><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div>
+  <div class="rowActions"><button id="resetMaze">ULANG LABIRIN</button><button id="closeMaze">KEMBALI KE DUNIA</button></div>
+</div></div>
+
+<!-- 5. BIRTHDAY CASTLE -->
+<div id="castlePanel" class="panel hidden"><div class="card">
+  <h1>🏰 BIRTHDAY CASTLE</h1>
+  <p id="castleDesc">Lima Star Fragment telah terkumpul! Selaraskan semua <b>5 Cincin Bintang</b> menjadi <b>★</b> untuk membuka gerbang kastil.</p>
+  <div id="castleLockRow"></div>
+  <div id="castleStatus" class="small">Cincin selaras: 0/5 · Tekan rune untuk memutar kombinasi cincin</div>
+  <div id="castleButtons">
+    <button data-rune="0">☀ SURYA<br><span class="small">Putar 1, 2, 4</span></button>
+    <button data-rune="1">☾ BULAN<br><span class="small">Putar 2, 3, 5</span></button>
+    <button data-rune="2">✦ BINTANG<br><span class="small">Putar 1, 3, 4, 5</span></button>
+  </div>
+  <div id="confettiLayer"></div>
+  <div id="birthdayReveal" class="hidden">
+    <h1 style="color:#ffe39a">🎂 SELAMAT ULANG TAHUN, <span id="revealName">PETUALANG</span>! 🎂</h1>
+    <p>Di balik gerbang kastil, sebuah hadiah menunggumu. Bukan sekadar benda berharga, tetapi pengingat bahwa setiap perjalanan punya cerita dan setiap hari istimewa layak dirayakan.</p>
+    <div style="font-size:36px;margin:6px">🎁✨🎉</div>
+    <p class="small">Terima kasih sudah menyelesaikan Birthday Quest!</p>
+    <button id="finishGame">SELESAI</button>
+  </div>
+  <div class="rowActions"><button id="resetCastle">RESET SEGEL</button><button id="closeCastle">KEMBALI KE DUNIA</button></div>
+</div></div>
+</div>
+
+<script src="js/game.js" defer></script>
+</body>
+</html>
