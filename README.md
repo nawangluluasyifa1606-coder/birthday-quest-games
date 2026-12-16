@@ -15,3 +15,9 @@ Upload the contents of this folder to the repository root, then enable Pages fro
 
 ## Notes
 The terrain renderer now samples the 64px atlas for grass, dirt, stone paths, and water, with deterministic tile variation. This is a first rebuild pass: test it in GitHub Pages, especially character scale, object interactions, and biome transitions on mobile. No rain or automatic season cycle is implemented.
+
+## v13 – Single-biome hand-mapped forest
+- Uses one Emerald Forest biome throughout the overworld.
+- The pond, grass field, and winding cobblestone trail are authored from fixed grid coordinates.
+- Ground, water, and stone path use the supplied 64×64 terrain atlas cells scaled to the 16×16 world grid.
+- Tree trunks are solid collision obstacles; shrubs remain decorative/passable.
