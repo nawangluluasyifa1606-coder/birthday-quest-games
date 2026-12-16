@@ -65,13 +65,13 @@ const map=Array.from({length:MH},(_,y)=>Array.from({length:MW},(_,x)=>(x<2||y<2|
 function path(x1,y1,x2,y2){for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)if(map[y]&&map[y][x]!==1)map[y][x]=2;}
 path(3,10,17,10);path(17,10,17,23);path(17,23,29,23);path(29,15,29,23);path(29,15,40,15);path(40,8,40,15);path(40,8,50,8);path(50,8,50,16);path(50,16,55,16);path(55,16,55,27);path(55,27,57,27);
 
-for(let y=21;y<=26;y++)for(let x=25;x<=33;x++)if(map[y][x]===0&&(Math.hypot(x-29,y-23.5)<3.4))map[y][x]=3;
+for(let y=21;y<=26;y++)for(let x=25;x<=33;x++)if(map[y][x]===0&&(Math.hypot((x-29)/1.18,(y-23.5)/0.92)<4.25))map[y][x]=3;
 
 let seed=42;
 function rand(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;}
 for(let y=2;y<MH-2;y++){
   for(let x=2;x<MW-2;x++){
-    if(map[y][x]===0&&rand()<0.14){
+    if(map[y][x]===0&&rand()<0.055){
       const kind=rand()<0.55?'flower':(rand()<0.8?'tuft':'bush');
       const col=kind==='flower'?(['#ff8fb1','#ffe07d','#9be7ff','#d6a8ff'][Math.floor(rand()*4)]):null;
       decorations.push({x,y,kind,col,ox:2+rand()*8,oy:3+rand()*8});
@@ -88,22 +88,22 @@ add('cave',50,16,true,'Crystal Cave');
 add('maze',55,16,true,'Lost Gift Maze');
 add('castle',55,27,true,'Birthday Castle');
 
-// Biome field: kontur organik berbasis elips + noise deterministik.
-// Forest adalah biome dasar; wilayah lain memiliki tepi tidak beraturan.
+// Biome field: wilayah besar dengan batas organik yang halus dan stabil.
+// Noise berfrekuensi rendah mencegah biome pecah menjadi kotak-kotak kecil.
 function biomeNoise(x,y){
-  return (Math.sin(x*0.73+y*0.31)*0.48 + Math.sin(x*0.19-y*0.91)*0.32 + Math.cos(x*1.37+y*0.57)*0.20);
+  return (Math.sin(x*0.16+y*0.11)*0.48 + Math.sin(x*0.075-y*0.13)*0.32 + Math.cos(x*0.21+y*0.055)*0.20);
 }
 function ellipseField(x,y,cx,cy,rx,ry){
-  const n=biomeNoise(x,y)*0.095;
+  const n=biomeNoise(x,y)*0.035;
   return Math.sqrt(((x-cx)/rx)**2+((y-cy)/ry)**2)-1+n;
 }
 function biomeKeyAt(tx,ty){
   const x=tx+0.5,y=ty+0.5;
-  // Prioritas wilayah yang lebih spesifik pada titik yang saling berdekatan.
-  if(ellipseField(x,y,52.5,32.5,10.8,8.0)<0) return 'castle';
-  if(ellipseField(x,y,53.2,20.5,8.0,9.0)<0) return 'maze';
-  if(ellipseField(x,y,47.0,9.7,11.5,9.5)<0) return 'cave';
-  if(ellipseField(x,y,24.0,27.0,18.5,10.0)<0) return 'lake';
+  // Area dipisahkan dengan prioritas yang konsisten; forest menjadi dasar map.
+  if(ellipseField(x,y,52.0,33.0,9.5,7.0)<0) return 'castle';
+  if(ellipseField(x,y,53.0,20.5,7.3,7.7)<0) return 'maze';
+  if(ellipseField(x,y,46.0,8.8,10.0,8.0)<0) return 'cave';
+  if(ellipseField(x,y,25.0,27.0,16.0,8.2)<0) return 'lake';
   return 'forest';
 }
 function getZoneInfo(tx,ty){
@@ -411,24 +411,24 @@ function draw(){
    }else{
      // Sprite tile base: eight hand-authored pixel variants per biome.
      const rowIndex=({forest:0,lake:1,cave:2,maze:3,castle:4})[k];
-     const tileVariant=((x*73856093 ^ y*19349663)>>>0)%8;
+     const tileVariant=((Math.floor(x/2)*73856093 ^ Math.floor(y/2)*19349663)>>>0)%8;
      if(groundImg.complete&&groundImg.naturalWidth){
        ctx.drawImage(groundImg,tileVariant*T,rowIndex*T,T,T,px,py,T,T);
      }else{ctx.fillStyle=pal[variant];ctx.fillRect(px,py,T,T);}
      // Procedural dressing layered over the sprite tile; deterministic per world coordinate.
      const hash=((x*374761393+y*668265263+rowIndex*1442695041)>>>0);
      const detail=(hash%100);
-     if(k==='forest'&&detail<19){
+     if(k==='forest'&&detail<10){
        ctx.fillStyle='rgba(104,151,78,.75)';ctx.fillRect(px+2+(hash%8),py+7+((hash>>>4)%6),2,1);
        if(detail<6){ctx.fillStyle='rgba(157,174,102,.8)';ctx.fillRect(px+5+(hash%5),py+4+((hash>>>7)%7),1,1);}
-     }else if(k==='lake'&&detail<18){
+     }else if(k==='lake'&&detail<9){
        ctx.fillStyle='rgba(113,190,204,.48)';ctx.fillRect(px+2+(hash%8),py+4+((hash>>>5)%8),3+(hash%3),1);
-     }else if(k==='cave'&&detail<17){
+     }else if(k==='cave'&&detail<9){
        ctx.fillStyle='rgba(170,127,221,.7)';ctx.fillRect(px+3+(hash%8),py+4+((hash>>>5)%7),1,2);
        ctx.fillStyle='rgba(218,190,255,.55)';ctx.fillRect(px+5+(hash%6),py+5+((hash>>>8)%6),1,1);
-     }else if(k==='maze'&&detail<20){
+     }else if(k==='maze'&&detail<10){
        ctx.fillStyle='rgba(170,101,65,.7)';ctx.fillRect(px+3+(hash%8),py+8+((hash>>>5)%5),2,1);
-     }else if(k==='castle'&&detail<18){
+     }else if(k==='castle'&&detail<9){
        ctx.fillStyle='rgba(142,169,91,.75)';ctx.fillRect(px+3+(hash%8),py+5+((hash>>>5)%7),2,1);
      }
      // Sparse highlights break repetition without making the ground noisy.
